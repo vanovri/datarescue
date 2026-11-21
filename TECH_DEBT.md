@@ -7,7 +7,7 @@ Reviewed on 2026-11-08 WIB against the current working tree on disk. All line nu
 ## TD-01 — Serialize `active_schema.model_dump()` and `active_options.model_dump()` once per `scan()`
 
 - **Location**: `datarescue/core.py:492-497`
-- **Analysis**: `scan()` calls `_compute_plan_id(digest, active_schema, active_options)` (which runs `schema.model_dump()` and `options.model_dump()`) and immediately calls `active_schema.model_dump()` and `active_options.model_dump()` a second time at `core.py:537-538` when building the returned `ScanResult`.
+- **Analysis**: `scan()` calls `_compute_plan_id(digest, active_schema, active_options)` (which runs `schema.model_dump()` and `options.model_dump()`) and immediately calls `active_schema.model_dump()` and `active_options.model_dump()` a second time at `datarescue/core.py:537-538` when building the returned `ScanResult`.
 
 ```diff
 diff --git a/datarescue/core.py b/datarescue/core.py
