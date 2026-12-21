@@ -1,4 +1,5 @@
 import asyncio
+import csv
 import io
 import json
 import zipfile
@@ -82,13 +83,25 @@ def test_cli_exit_one_is_a_quality_failure_not_a_crash(tmp_path, capsys):
 
 def test_cli_allow_formulas_preserves_formula_text_in_export(tmp_path):
     source = tmp_path / "formula.csv"
-    output = tmp_path / "formula.zip"
+    default_output = tmp_path / "default.zip"
+    allowed_output = tmp_path / "formula.zip"
     source.write_text("name\n=1+1\n", encoding="utf-8")
 
-    assert main(["repair", str(source), "--approve", "--out", str(output), "--allow-formulas"]) == 0
+    assert main(["repair", str(source), "--approve", "--out", str(default_output)]) == 0
+    with zipfile.ZipFile(default_output) as archive:
+        default_csv = list(csv.reader(io.StringIO(archive.read("data.clean.csv").decode("utf-8"))))
+        default_json = json.loads(archive.read("data.clean.json"))
+        default_report = json.loads(archive.read("report.json"))
+    assert default_csv == [["name"], ["'=1+1"]]
+    assert default_json == [{"name": "=1+1"}]
+    assert len(default_report["export_changes"]) == 1
+    assert default_report["export_changes"][0]["reason"] == "spreadsheet_formula_escape"
 
-    with zipfile.ZipFile(output) as archive:
-        clean = json.loads(archive.read("data.clean.json"))
-        report = json.loads(archive.read("report.json"))
-    assert clean == [{"name": "=1+1"}]
-    assert report["export_changes"] == []
+    assert main(["repair", str(source), "--approve", "--out", str(allowed_output), "--allow-formulas"]) == 0
+    with zipfile.ZipFile(allowed_output) as archive:
+        allowed_csv = list(csv.reader(io.StringIO(archive.read("data.clean.csv").decode("utf-8"))))
+        allowed_json = json.loads(archive.read("data.clean.json"))
+        allowed_report = json.loads(archive.read("report.json"))
+    assert allowed_csv == [["name"], ["=1+1"]]
+    assert allowed_json == [{"name": "=1+1"}]
+    assert allowed_report["export_changes"] == []
