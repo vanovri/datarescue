@@ -78,3 +78,17 @@ def test_cli_exit_one_is_a_quality_failure_not_a_crash(tmp_path, capsys):
     schema.write_text('{"columns":{"quantity":{"type":"integer"}}}', encoding="utf-8")
     assert main(["scan", str(source), "--schema", str(schema), "--json"]) == 1
     assert json.loads(capsys.readouterr().out)["summary"]["quarantined"] == 1
+
+
+def test_cli_allow_formulas_preserves_formula_text_in_export(tmp_path):
+    source = tmp_path / "formula.csv"
+    output = tmp_path / "formula.zip"
+    source.write_text("name\n=1+1\n", encoding="utf-8")
+
+    assert main(["repair", str(source), "--approve", "--out", str(output), "--allow-formulas"]) == 0
+
+    with zipfile.ZipFile(output) as archive:
+        clean = json.loads(archive.read("data.clean.json"))
+        report = json.loads(archive.read("report.json"))
+    assert clean == [{"name": "=1+1"}]
+    assert report["export_changes"] == []
