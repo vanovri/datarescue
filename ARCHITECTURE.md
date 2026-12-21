@@ -17,7 +17,7 @@ User["Reviewer"] --> UI["React Workbench (frontend/src/main.jsx)"]
     CLI --> Core
     Core --> Preview["ScanResult (sha256 + plan_id + accepted/quarantine rows)"]
     Preview --> Export["Audited ZIP Bundler (datarescue/export.py)"]
-    Export --> Zip["clean.{csv,json} + quarantine.{csv,json} + schema.json + report.json"]
+    Export --> Zip["data.clean.{csv,json} + data.quarantine.{csv,json} + schema.json + report.json"]
 ```
 
 ## 2. Execution & Pipeline Sequence
@@ -48,7 +48,7 @@ participant U as Reviewer / UI
 | `datarescue/core.py` | Bounded CSV/TSV/JSON parser (preserving lexical JSON `Decimal` precision), strict Pydantic `Schema`/`Options`, locale number/date/boolean converters, composite-key uniqueness, and `ScanResult` builder. |
 | `datarescue/export.py` | In-memory ZIP bundler emitting clean and raw-original quarantined JSON/CSV tables, spreadsheet formula escaping (`=`, `+`, `-`, `@`), and `report.json`. |
 | `datarescue/api.py` | Streaming request-body size limiter, `no-store` privacy headers, threadpool-offloaded `/api/scan` and `/api/export` routes, and bundled example endpoints. |
-| `datarescue/cli.py` | CLI scanner and `--approve-repairs` exclusive (`xb`) ZIP exporter verifying input file hash stability. |
+| `datarescue/cli.py` | CLI scanner, and ZIP exporter for `repair --approve`. It opens the ZIP file in `xb` mode, so it does not overwrite an existing file. |
 | `frontend/src/main.jsx` | Paginated React workbench with dirty-preview guard, schema/locale controls, and diff/quarantine inspection. |
 | `tests/` | 4 pytest modules (`test_core.py`, `test_api_cli.py`, `test_export_pipeline.py`, `test_comprehensive.py`). |
 
@@ -59,7 +59,7 @@ Stateless backend with zero persistent upload storage. Original row dictionaries
 ## 5. Verification Commands
 
 ```powershell
-Set-Location 'python' -m pytest -q
+python -m pytest -q
 ```
 
 ## 6. Integration Boundaries
